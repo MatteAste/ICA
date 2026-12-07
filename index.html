@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escape Room – Fuori dall'infezione</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #111b22;
+      --card: #182732;
+      --card-hover: #1f3240;
+      --border: #2c414f;
+      --gold: #f5b942;
+      --gold-dark: #d99f2c;
+      --green: #2fc67a;
+      --red: #e7695b;
+      --text: #eef3f7;
+      --muted: #b0c2cf;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Lato', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: 'Merriweather', Georgia, serif;
+      margin: 0;
+    }
+
+    /* Top HUD Bar */
+    .topbar {
+      background: #0c141a;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      font-size: 0.85rem;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .pill.penalty { color: var(--red); border-color: rgba(231,105,91,0.4); }
+    .pill.timer { color: var(--gold); }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+      flex: 1;
+    }
+
+    .kicker {
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .kicker.green { color: var(--green); }
+    .kicker.red { color: var(--red); }
+
+    .title-xl { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin-bottom: 14px; }
+    .title-lg { font-size: clamp(1.6rem, 3.5vw, 2.4rem); line-height: 1.2; margin-bottom: 20px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--gold);
+      color: #111b22;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 24px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--gold-dark); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--card-hover); }
+
+    .btn-sm { padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; }
+
+    /* Hero Cover */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+      min-height: 65vh;
+    }
+    @media (max-width: 768px) { .hero { grid-template-columns: 1fr; text-align: center; } }
+
+    .lock-badge {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(44,65,79,0.28);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .lock-circle {
+      width: 155px;
+      height: 155px;
+      border-radius: 50%;
+      background: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      color: var(--bg);
+    }
+
+    /* Room cards on Map */
+    .room-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+    .room-card:hover { background: var(--card-hover); border-color: var(--gold); transform: translateY(-2px); }
+    .room-card.solved { border-color: rgba(47,198,122,0.6); }
+
+    .room-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .room-card.solved .room-icon {
+      background: var(--green);
+      color: #0b1912;
+      font-family: 'Merriweather', serif;
+      font-size: 1.6rem;
+    }
+
+    .keyword-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .keyword-slots {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .slot {
+      width: 38px;
+      height: 44px;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Merriweather', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    /* Options */
+    .option-btn {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      color: var(--text);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 12px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .option-btn:hover { background: var(--card-hover); border-color: var(--gold); }
+    .opt-letter {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--bg);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Feedback */
+    .status-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .status-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .status-circle.error { background: var(--red); color: #fff; }
+    .status-circle.success { background: var(--green); color: #fff; }
+
+    .hint-box {
+      border: 1px solid var(--gold);
+      background: rgba(245, 185, 66, 0.08);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 14px;
+    }
+
+    .key-reveal {
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--card);
+    }
+    .key-big-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--bg);
+      font-family: 'Merriweather', serif;
+      font-size: 3.4rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    /* Final Word Inputs */
+    .word-inputs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 28px 0;
+      flex-wrap: wrap;
+    }
+    .word-box {
+      width: 66px;
+      height: 76px;
+      border-radius: 12px;
+      border: 2px solid var(--gold);
+      background: var(--card);
+      color: var(--text);
+      text-align: center;
+      font-family: 'Merriweather', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .word-box:focus { outline: none; box-shadow: 0 0 0 3px rgba(245,185,66,0.35); }
+
+    .escape-tiles {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 22px 0;
+      flex-wrap: wrap;
+    }
+    .escape-tile {
+      width: 64px;
+      height: 74px;
+      border-radius: 12px;
+      background: var(--gold);
+      color: var(--bg);
+      font-family: 'Merriweather', serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Form & Table */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0e171d;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input:focus { outline: none; border-color: var(--gold); }
+
+    .table-wrap { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+    th {
+      background: var(--gold);
+      color: var(--bg);
+      text-align: left;
+      padding: 12px 14px;
+      font-weight: 900;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    tr:hover td { background: var(--card-hover); }
+
+    .badge-rank {
+      display: inline-block;
+      min-width: 26px;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 900;
+      background: var(--border);
+    }
+    .rank-1 { background: var(--gold); color: var(--bg); }
+    .rank-2 { background: #cbd5e1; color: var(--bg); }
+    .rank-3 { background: #d97706; color: #fff; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    #qrcode-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      display: inline-block;
+      margin: 14px 0;
+    }
+
+    .text-muted { color: var(--muted); }
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 16px; }
+    .mt-3 { margin-top: 24px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top HUD -->
+  <header class="topbar">
+    <div class="brand">Escape Room • Fuori dall'infezione</div>
+    <div class="hud-stats">
+      <div class="pill timer" id="hud-timer" style="display:none;">⏱ <span id="timer-display">00:00</span></div>
+      <div class="pill penalty" id="hud-errors" style="display:none;">⚠ Errori: <span id="errors-display">0</span> (+<span id="penalty-display">0</span>m)</div>
+      <button class="btn btn-outline btn-sm" onclick="openLeaderboardDirect()">🏆 Classifica</button>
+      <button class="btn btn-outline btn-sm" onclick="openQrModal()">📱 QR Code</button>
+    </div>
+  </header>
+
+  <!-- Main View -->
+  <main class="container" id="app"></main>
+
+  <!-- QR & Admin Modal -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal" style="text-align:center;">
+      <div class="kicker">Accesso Partecipanti</div>
+      <h2 class="title-lg" style="margin-bottom:10px;">Scansiona il QR Code</h2>
+      <p class="text-muted" style="font-size:0.9rem;">Inquadra il codice con lo smartphone per entrare nell'Escape Room e registrare il tuo tempo nella classifica finale.</p>
+      <div id="qrcode-box"></div>
+      <div style="word-break:break-all; font-size:0.8rem; color:var(--muted); margin-bottom:16px;" id="qr-url-text"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="window.print()">🖨 Stampa QR</button>
+        <button class="btn btn-outline btn-sm" onclick="closeQrModal()">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================================
+// CONFIGURAZIONE BACKEND CONDIVISO (GOOGLE APPS SCRIPT)
+// Incolla qui l'URL della tua Web App Google Apps Script per salvare i punteggi
+// di tutti i partecipanti su un unico Google Sheet condiviso.
+// ============================================================================
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyS-RpZEjxlkWOl9Ne-Rc65ykavLhJYqPIBuBdasCCjR-6HE5nCQo4ijyENNijnNCEMJA/exec";
+
+const ROOMS = [
+  {
+    id: 1,
+    tag: "STANZA 1 • CAUTI",
+    title: "Il catetere dimenticato",
+    letter: "E",
+    caseText: "Sig. Rossi, 82 anni, in Medicina. Catetere vescicale posizionato in Pronto Soccorso 8 giorni fa per ritenzione. Oggi febbre 38,5 °C, urine torbide e dolore sovrapubico. «Il catetere è sempre stato lì».",
+    options: [
+      {
+        key: "A",
+        text: "Lavare la vescica ogni giorno con una soluzione antisettica per prevenire nuove infezioni.",
+        correct: false,
+        why: "L'irrigazione apre il sistema chiuso e non previene le infezioni: aumenta il rischio.",
+        hint: "Ogni giorno di catetere in più aumenta il rischio. La domanda è: serve ancora?"
+      },
+      {
+        key: "B",
+        text: "Con il medico valutare se il catetere serve ancora e rimuoverlo appena non è indicato; sistema chiuso e sacca sotto la vescica.",
+        correct: true,
+        why: "Il rischio di CAUTI cresce ogni giorno di cateterismo: la misura più efficace è rimuovere il catetere appena non è più indicato. Si mantengono sistema chiuso, sacca sotto il livello della vescica e igiene delle mani."
+      },
+      {
+        key: "C",
+        text: "Sostituire catetere e sacca ogni giorno per mantenerli puliti.",
+        correct: false,
+        why: "Cambiare catetere e sacca di routine non riduce le infezioni: ogni manipolazione è un'occasione di contaminazione.",
+        hint: "Si sostituisce solo se necessario (ostruzione, sistema aperto), non a calendario."
+      }
+    ]
+  },
+  {
+    id: 2,
+    tag: "STANZA 2 • CLABSI",
+    title: "La medicazione staccata",
+    letter: "S",
+    caseText: "Sig.ra Neri, CVC in succlavia. La medicazione trasparente è sollevata e bagnata di sudore; la cute attorno è arrossata con un po' di secrezione. Febbre a 38,2 °C.",
+    options: [
+      {
+        key: "A",
+        text: "Rinforzare con un cerotto sopra la medicazione e ricontrollare domani.",
+        correct: false,
+        why: "Un cerotto su una medicazione umida e sollevata non protegge l'exit site: la sede resta esposta.",
+        hint: "Medicazione sporca, bagnata o staccata = da sostituire subito."
+      },
+      {
+        key: "B",
+        text: "Pulire con acqua ossigenata e lasciare la sede scoperta per farla asciugare.",
+        correct: false,
+        why: "L'acqua ossigenata non è l'antisettico indicato per il CVC e la sede scoperta si contamina facilmente.",
+        hint: "Servono un antisettico adatto (clorexidina alcolica) e una medicazione sterile."
+      },
+      {
+        key: "C",
+        text: "Igiene mani, sostituire subito la medicazione con tecnica asettica (clorexidina alcolica) e avvisare il medico per valutare CVC ed emocolture.",
+        correct: true,
+        why: "Con mani pulite e tecnica asettica si sostituisce subito la medicazione (clorexidina alcolica e medicazione sterile) e si avvisa il medico: con febbre e segni locali vanno valutati il CVC e le emocolture."
+      }
+    ]
+  },
+  {
+    id: 3,
+    tag: "STANZA 3 • SSI",
+    title: "Il pre-operatorio",
+    letter: "C",
+    caseText: "Sig. Verdi, protesi d'anca domani mattina. Un collega propone: «Facciamo la tricotomia con il rasoio stasera, così domani è già pronto». Nessuno ha ancora pianificato la profilassi antibiotica.",
+    options: [
+      {
+        key: "A",
+        text: "Niente tricotomia (o solo clipper subito prima), doccia pre-operatoria, antibiotico entro 60 minuti prima dell'incisione.",
+        correct: true,
+        why: "Non si tricotomizza; se serve, solo clipper a ridosso dell'intervento. Doccia pre-operatoria e profilassi antibiotica entro 60 minuti prima dell'incisione riducono il rischio di SSI."
+      },
+      {
+        key: "B",
+        text: "Tricotomia con il rasoio stasera: la cute è pulita e liscia per l'incisione.",
+        correct: false,
+        why: "Il rasoio provoca microlesioni in cui i batteri proliferano; farlo la sera prima peggiora il rischio.",
+        hint: "Meglio non togliere i peli; se serve, solo clipper e a ridosso dell'intervento."
+      },
+      {
+        key: "C",
+        text: "Proseguire l'antibiotico per 5 giorni dopo l'intervento «per sicurezza».",
+        correct: false,
+        why: "Prolungare l'antibiotico dopo l'intervento non riduce le infezioni del sito chirurgico e favorisce le resistenze.",
+        hint: "La profilassi è una dose mirata prima dell'incisione, non una terapia lunga."
+      }
+    ]
+  },
+  {
+    id: 4,
+    tag: "STANZA 4 • CPE",
+    title: "Il compagno di stanza",
+    letter: "A",
+    caseText: "Sig. Bianchi, tampone rettale positivo per Enterobatteri produttori di carbapenemasi (CPE), senza sintomi. È in camera doppia con una paziente in chemioterapia.",
+    options: [
+      {
+        key: "A",
+        text: "Lasciarlo in camera doppia: bastano i guanti per le manovre a rischio.",
+        correct: false,
+        why: "I portatori asintomatici sono una fonte di trasmissione: i soli guanti non bastano senza camice, separazione e igiene mani.",
+        hint: "Dividere la stanza con una paziente fragile è il rischio maggiore."
+      },
+      {
+        key: "B",
+        text: "Isolarlo solo se compaiono febbre o sintomi: se è solo colonizzato non trasmette.",
+        correct: false,
+        why: "Colonizzazione senza sintomi non significa assenza di trasmissione: i portatori sono il serbatoio principale dei CPE.",
+        hint: "Le precauzioni si applicano al portatore, non solo al malato."
+      },
+      {
+        key: "C",
+        text: "Precauzioni da contatto: stanza singola o coorte, camice e guanti, igiene mani, attrezzatura dedicata e segnaletica.",
+        correct: true,
+        why: "Per i CPE le precauzioni da contatto sono lo standard (Circolare ministeriale 2019): separazione del paziente, DPI, igiene mani, attrezzatura dedicata (fonendo, termometro, saturimetro) e segnaletica, anche se asintomatico."
+      }
+    ]
+  },
+  {
+    id: 5,
+    tag: "STANZA 5 • C. DIFFICILE",
+    title: "La diarrea",
+    letter: "P",
+    caseText: "Sig.ra Gialli, 78 anni, in terapia antibiotica da 10 giorni. Cinque scariche liquide al giorno, test per la tossina di Clostridioides difficile positivo.",
+    options: [
+      {
+        key: "A",
+        text: "Frizione alcolica per le mani e pulizia delle superfici con alcol 70%.",
+        correct: false,
+        why: "L'alcol non inattiva le spore di C. difficile: servono acqua e sapone e un disinfettante sporicida.",
+        hint: "Le spore resistono all'alcol."
+      },
+      {
+        key: "B",
+        text: "Stanza singola con bagno dedicato, camice e guanti, mani con acqua e sapone, superfici con disinfettante sporicida a base di cloro.",
+        correct: true,
+        why: "Precauzioni da contatto rinforzate: lavaggio mani con acqua e sapone, sporicida (es. cloro), stanza singola con bagno dedicato. Con il medico va rivalutata anche la terapia antibiotica in corso."
+      },
+      {
+        key: "C",
+        text: "Isolamento respiratorio con mascherina chirurgica e finestra aperta.",
+        correct: false,
+        why: "C. difficile si trasmette per via oro-fecale e da contatto, non per via aerea: la mascherina non interrompe la trasmissione.",
+        hint: "Pensa a mani, superfici e feci, non a tosse o respiro."
+      }
+    ]
+  },
+  {
+    id: 6,
+    tag: "STANZA 6 • VAP",
+    title: "Il paziente ventilato",
+    letter: "E",
+    caseText: "Paziente intubato in Rianimazione da 4 giorni: supino a 0°, igiene del cavo orale non fatta da ieri, sedazione continua senza rivalutazione.",
+    options: [
+      {
+        key: "A",
+        text: "Testata a 30–45°, igiene del cavo orale, rivalutazione quotidiana di sedazione e svezzamento, aspirazione e circuito con tecnica asettica.",
+        correct: true,
+        why: "Bundle anti-VAP: testata sollevata, igiene del cavo orale, riduzione di sedazione e durata della ventilazione, gestione asettica di aspirazione e circuito."
+      },
+      {
+        key: "B",
+        text: "Sostituire il circuito del ventilatore ogni giorno per mantenerlo pulito.",
+        correct: false,
+        why: "Cambi di routine del circuito non riducono la VAP: si cambia se visibilmente sporco o malfunzionante.",
+        hint: "La prevenzione sta nel paziente (posizione, bocca, sedazione) più che nel circuito."
+      },
+      {
+        key: "C",
+        text: "Tenerlo supino piatto per ridurre le movimentazioni e aspirare più spesso.",
+        correct: false,
+        why: "La posizione supina favorisce l'inalazione di secrezioni orofaringee verso le vie aeree basse.",
+        hint: "La gravità può lavorare per te: alza la testata."
+      }
+    ]
+  }
+];
+
+const STORAGE_KEY = "ica_escape_leaderboard_v1";
+
+let state = {
+  screen: "cover",
+  startTime: null,
+  endTime: null,
+  errors: 0,
+  solved: {},
+  currentRoomId: null,
+  lastChoice: null,
+  roomStartTime: null,
+  registered: false,
+  lastSavedRecord: null,
+  timerInterval: null
+};
+
+function formatTime(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function maskEmail(email) {
+  const str = String(email || "").trim();
+  const parts = str.split("@");
+  if (parts.length !== 2 || !parts[0]) return "***";
+  return `${parts[0][0]}***@${parts[1]}`;
+}
+
+function getElapsedSeconds() {
+  if (!state.startTime) return 0;
+  const end = state.endTime || Date.now();
+  return Math.floor((end - state.startTime) / 1000);
+}
+
+function getTotalWithPenaltySeconds() {
+  return getElapsedSeconds() + (state.errors * 60);
+}
+
+function startGameTimer() {
+  if (!state.startTime) {
+    state.startTime = Date.now();
+    state.endTime = null;
+  }
+  document.getElementById("hud-timer").style.display = "inline-flex";
+  document.getElementById("hud-errors").style.display = "inline-flex";
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(updateHud, 500);
+  updateHud();
+}
+
+function stopGameTimer() {
+  if (!state.endTime) state.endTime = Date.now();
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  updateHud();
+}
+
+function updateHud() {
+  const timerEl = document.getElementById("timer-display");
+  const errEl = document.getElementById("errors-display");
+  const penEl = document.getElementById("penalty-display");
+  if (timerEl) timerEl.textContent = formatTime(getTotalWithPenaltySeconds());
+  if (errEl) errEl.textContent = state.errors;
+  if (penEl) penEl.textContent = state.errors;
+
+  const roomTimerEl = document.getElementById("room-countdown");
+  if (roomTimerEl && state.roomStartTime) {
+    const used = Math.floor((Date.now() - state.roomStartTime) / 1000);
+    const rem = Math.max(0, 300 - used);
+    roomTimerEl.textContent = formatTime(rem);
+  }
+}
+
+function go(screen) {
+  state.screen = screen;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  render();
+}
+
+function startMission() {
+  state.startTime = null;
+  state.endTime = null;
+  state.errors = 0;
+  state.solved = {};
+  state.registered = false;
+  state.lastSavedRecord = null;
+  go("briefing");
+}
+
+function enterMap() {
+  startGameTimer();
+  go("map");
+}
+
+function openRoom(id) {
+  state.currentRoomId = id;
+  if (state.solved[id]) {
+    const room = ROOMS.find(r => r.id === id);
+    state.lastChoice = room.options.find(o => o.correct);
+    go("room_success");
+    return;
+  }
+  state.roomStartTime = Date.now();
+  go("room");
+}
+
+function chooseOption(optKey) {
+  const room = ROOMS.find(r => r.id === state.currentRoomId);
+  const opt = room.options.find(o => o.key === optKey);
+  state.lastChoice = opt;
+  if (opt.correct) {
+    state.solved[room.id] = room.letter;
+    go("room_success");
+  } else {
+    state.errors += 1;
+    updateHud();
+    go("room_error");
+  }
+}
+
+function checkFinalWord() {
+  const boxes = document.querySelectorAll(".word-box");
+  const word = Array.from(boxes).map(b => b.value.trim().toUpperCase()).join("");
+  const errMsg = document.getElementById("word-error");
+  if (word === "ESCAPE") {
+    stopGameTimer();
+    go("victory");
+  } else {
+    state.errors += 1;
+    updateHud();
+    errMsg.textContent = "Parola errata! (+1 minuto di penalità). Verifica le 6 lettere ottenute dalle stanze nell'ordine 1 → 6.";
+    errMsg.style.display = "block";
+  }
+}
+
+// ============================================================================
+// GESTIONE CLASSIFICA (Google Sheets + LocalStorage fallback)
+// ============================================================================
+function getLocalRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalRecord(rec) {
+  const list = getLocalRecords();
+  // In locale salviamo solo nome ed email mascherata per coerenza sulla privacy
+  list.push({
+    nome: rec.nome,
+    email: maskEmail(rec.email),
+    realSeconds: rec.realSeconds,
+    errors: rec.errors,
+    totalSeconds: rec.totalSeconds,
+    timestamp: rec.timestamp
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+async function submitScore(e) {
+  e.preventDefault();
+  const nome = document.getElementById("reg-nome").value.trim();
+  const cognome = document.getElementById("reg-cognome").value.trim();
+  const email = document.getElementById("reg-email").value.trim();
+  const btn = document.getElementById("submit-score-btn");
+
+  if (!nome || !cognome || !email) return;
+
+  btn.disabled = true;
+  btn.textContent = "Salvataggio in corso...";
+
+  const realSec = getElapsedSeconds();
+  const totalSec = getTotalWithPenaltySeconds();
+
+  const fullRecord = {
+    nome,
+    cognome,
+    email,
+    realSeconds: realSec,
+    errors: state.errors,
+    totalSeconds: totalSec,
+    timestamp: new Date().toISOString()
+  };
+
+  saveLocalRecord(fullRecord);
+
+  if (GOOGLE_SCRIPT_URL) {
+    try {
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(fullRecord)
+      });
+    } catch (err) {
+      console.warn("Errore invio a Google Sheets, salvato comunque in locale:", err);
+    }
+  }
+
+  state.registered = true;
+  state.lastSavedRecord = fullRecord;
+  go("leaderboard");
+}
+
+async function fetchLeaderboardRecords() {
+  if (GOOGLE_SCRIPT_URL) {
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL);
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+    } catch (err) {
+      console.warn("Uso dati locali:", err);
+    }
+  }
+  return getLocalRecords();
+}
+
+function openLeaderboardDirect() {
+  go("leaderboard");
+}
+
+async function loadAndRenderLeaderboardTable() {
+  const tbody = document.getElementById("leaderboard-tbody");
+  const countEl = document.getElementById("total-completions");
+  const bestEl = document.getElementById("best-time");
+  if (!tbody) return;
+
+  tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Caricamento dati...</td></tr>`;
+  const records = await fetchLeaderboardRecords();
+
+  records.sort((a, b) => Number(a.totalSeconds) - Number(b.totalSeconds));
+
+  if (countEl) countEl.textContent = records.length;
+  if (bestEl) bestEl.textContent = records.length ? formatTime(records[0].totalSeconds) : "--:--";
+
+  if (records.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;" class="text-muted">Nessun completamento ancora registrato.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = records.map((r, idx) => {
+    const rankClass = idx === 0 ? "rank-1" : idx === 1 ? "rank-2" : idx === 2 ? "rank-3" : "";
+    const dateStr = r.timestamp ? new Date(r.timestamp).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "-";
+    const isMe = state.lastSavedRecord && r.timestamp === state.lastSavedRecord.timestamp && r.nome === state.lastSavedRecord.nome;
+    return `
+      <tr style="${isMe ? 'outline: 2px solid var(--gold);' : ''}">
+        <td><span class="badge-rank ${rankClass}">${idx + 1}</span></td>
+        <td><strong>${escapeHtml(r.nome)}</strong> ${isMe ? '⭐' : ''}</td>
+        <td class="text-muted">${escapeHtml(maskEmail(r.email))}</td>
+        <td>${formatTime(r.realSeconds)}</td>
+        <td style="color:${Number(r.errors) > 0 ? 'var(--red)' : 'var(--green)'};">${r.errors} (+${r.errors}m)</td>
+        <td><strong style="color:var(--gold); font-size:1.05rem;">${formatTime(r.totalSeconds)}</strong></td>
+        <td class="text-muted">${dateStr}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function exportCSV() {
+  const records = await fetchLeaderboardRecords();
+  records.sort((a, b) => Number(a.totalSeconds) - Number(b.totalSeconds));
+  const headers = ["Posizione", "Nome", "Email_Mascherata", "Tempo_Effettivo_Sec", "Errori", "Tempo_Totale_Sec", "Tempo_Totale", "Data"];
+  const rows = records.map((r, i) => [
+    i + 1,
+    `"${(r.nome || '').replace(/"/g, '""')}"`,
+    `"${maskEmail(r.email).replace(/"/g, '""')}"`,
+    r.realSeconds,
+    r.errors,
+    r.totalSeconds,
+    formatTime(r.totalSeconds),
+    `"${r.timestamp || ''}"`
+  ].join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "classifica_escape_room_ica.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function openQrModal() {
+  const modal = document.getElementById("qr-modal");
+  const box = document.getElementById("qrcode-box");
+  const urlText = document.getElementById("qr-url-text");
+  const currentUrl = window.location.href.split("#")[0];
+  box.innerHTML = "";
+  urlText.textContent = currentUrl;
+  new QRCode(box, {
+    text: currentUrl,
+    width: 210,
+    height: 210,
+    colorDark: "#111b22",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  modal.classList.add("open");
+}
+
+function closeQrModal() {
+  document.getElementById("qr-modal").classList.remove("open");
+}
+
+function render() {
+  const app = document.getElementById("app");
+
+  if (state.screen === "cover") {
+    app.innerHTML = `
+      <section class="hero">
+        <div>
+          <div class="kicker">ESCAPE ROOM</div>
+          <h1 class="title-xl">Fuori dall'infezione</h1>
+          <p class="text-muted" style="font-size:1.2rem; max-width:500px; margin-bottom:28px;">
+            6 casi di infezioni correlate all'assistenza. 6 chiavi. Una sola uscita.
+          </p>
+          <button class="btn" onclick="startMission()">Inizia la missione</button>
+        </div>
+        <div>
+          <div class="lock-badge">
+            <div class="lock-circle">🔒</div>
+          </div>
+        </div>
+      </section>
+    `;
+    return;
+  }
+
+  if (state.screen === "briefing") {
+    app.innerHTML = `
+      <div class="kicker">BRIEFING</div>
+      <h1 class="title-lg">Siete chiusi nel reparto</h1>
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="color:var(--gold); margin-bottom:12px;">La storia</h3>
+          <p class="text-muted">Il reparto è in lockdown per un cluster di ICA.</p>
+          <p class="text-muted">Per uscire la squadra deve risolvere 6 casi clinici scegliendo la misura migliore per ridurre il rischio infettivo.</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--gold); margin-bottom:12px;">Come si gioca</h3>
+          <ul class="text-muted" style="padding-left:18px; margin:0;">
+            <li>Aprite le stanze dalla mappa, in qualsiasi ordine</li>
+            <li>Leggete il caso e scegliete A, B o C</li>
+            <li>Risposta errata: porta bloccata e un indizio</li>
+            <li>Risposta giusta: ottenete una lettera</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--gold); margin-bottom:12px;">Le regole</h3>
+          <ul class="text-muted" style="padding-left:18px; margin:0;">
+            <li>5 minuti indicativi per stanza</li>
+            <li><strong>+1 minuto di penalità</strong> per ogni errore</li>
+            <li>Annotate le lettere nell'ordine delle stanze (1→6)</li>
+            <li>La parola di 6 lettere apre la porta finale</li>
+          </ul>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:26px;">
+        <button class="btn" onclick="enterMap()">Alla mappa →</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "map") {
+    const solvedCount = Object.keys(state.solved).length;
+    app.innerHTML = `
+      <div class="kicker">MAPPA DEL REPARTO</div>
+      <h1 class="title-lg">Scegliete una stanza</h1>
+      <div class="grid-3">
+        ${ROOMS.map(r => {
+          const isSolved = Boolean(state.solved[r.id]);
+          return `
+            <button class="room-card ${isSolved ? 'solved' : ''}" onclick="openRoom(${r.id})">
+              <div class="room-icon">${isSolved ? r.letter : '🔒'}</div>
+              <div>
+                <div class="kicker" style="margin-bottom:2px; font-size:0.75rem;">STANZA ${r.id}</div>
+                <div style="font-weight:900; font-size:1.08rem;">${r.title}</div>
+              </div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="keyword-bar">
+        <div class="keyword-slots">
+          <span style="color:var(--gold); font-weight:900; font-size:1.1rem; margin-right:6px;">Parola chiave:</span>
+          ${ROOMS.map(r => `<div class="slot">${state.solved[r.id] || ''}</div>`).join("")}
+        </div>
+        <button class="btn" onclick="go('final_door')">
+          Porta finale (${solvedCount}/6) →
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "room") {
+    const room = ROOMS.find(r => r.id === state.currentRoomId);
+    app.innerHTML = `
+      <div class="flex-between">
+        <div class="kicker">${room.tag}</div>
+        <div class="pill">⏳ Tempo stanza: <span id="room-countdown">05:00</span></div>
+      </div>
+      <h1 class="title-lg">${room.title}</h1>
+      <div class="card" style="margin-bottom:22px; font-size:1.08rem;">
+        ${room.caseText}
+      </div>
+      <div style="color:var(--gold); font-weight:900; margin-bottom:14px;">Qual è la mossa migliore per ridurre il rischio infettivo?</div>
+      <div>
+        ${room.options.map(o => `
+          <button class="option-btn" onclick="chooseOption('${o.key}')">
+            <div class="opt-letter">${o.key}</div>
+            <div>${o.text}</div>
+          </button>
+        `).join("")}
+      </div>
+      <div class="mt-2">
+        <button class="btn btn-outline btn-sm" onclick="go('map')">← Torna alla mappa</button>
+      </div>
+    `;
+    updateHud();
+    return;
+  }
+
+  if (state.screen === "room_error") {
+    const room = ROOMS.find(r => r.id === state.currentRoomId);
+    const opt = state.lastChoice;
+    app.innerHTML = `
+      <div class="kicker red">${room.tag}</div>
+      <div class="status-header">
+        <div class="status-circle error">✕</div>
+        <h1 class="title-lg" style="margin:0;">Porta bloccata <span style="font-size:1rem; color:var(--red); font-family:Lato;">(+1 min penalità)</span></h1>
+      </div>
+      <div class="card">
+        <span style="color:var(--red); font-weight:900;">Avete scelto (${opt.key}):</span> ${opt.text}
+      </div>
+      <div class="card mt-2">
+        <div style="color:var(--red); font-weight:900; margin-bottom:6px;">Perché non funziona</div>
+        <div>${opt.why}</div>
+      </div>
+      <div class="hint-box">
+        <span style="color:var(--gold); font-weight:900;">💡 Indizio:</span> ${opt.hint}
+      </div>
+      <div style="text-align:right; margin-top:22px;">
+        <button class="btn" onclick="go('room')">Riprova la stanza</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "room_success") {
+    const room = ROOMS.find(r => r.id === state.currentRoomId);
+    const opt = state.lastChoice;
+    app.innerHTML = `
+      <div class="kicker green">${room.tag}</div>
+      <div class="status-header">
+        <div class="status-circle success">✓</div>
+        <h1 class="title-lg" style="margin:0;">Porta aperta!</h1>
+      </div>
+      <div class="grid-2" style="align-items:stretch;">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <span style="color:var(--green); font-weight:900;">La scelta migliore (${opt.key}):</span> ${opt.text}
+          </div>
+          <div class="card" style="flex:1;">
+            <div style="color:var(--green); font-weight:900; margin-bottom:6px;">Perché</div>
+            <div>${opt.why}</div>
+          </div>
+        </div>
+        <div class="key-reveal">
+          <div class="key-big-circle">${room.letter}</div>
+          <div style="color:var(--gold); font-weight:900;">🔑 Lettera ${room.id} di 6</div>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:22px;">
+        <button class="btn" onclick="go('map')">Torna alla mappa →</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "final_door") {
+    app.innerHTML = `
+      <div style="text-align:center; max-width:650px; margin:20px auto;">
+        <div class="kicker">PORTA FINALE</div>
+        <h1 class="title-lg">Componete la parola</h1>
+        <p class="text-muted">Inserite le 6 lettere nell'ordine delle stanze (1 → 6) per uscire dal reparto.</p>
+        <div class="word-inputs">
+          ${[0,1,2,3,4,5].map(i => `
+            <input type="text" maxlength="1" class="word-box" id="wb-${i}" value="${state.solved[i+1] || ''}" oninput="handleWordInput(this, ${i})" />
+          `).join("")}
+        </div>
+        <div id="word-error" style="display:none; color:var(--red); font-weight:700; margin-bottom:16px;"></div>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn" onclick="checkFinalWord()">Verifica la parola</button>
+          <button class="btn btn-outline" onclick="go('map')">Torna alla mappa</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "victory") {
+    const realSec = getElapsedSeconds();
+    const totalSec = getTotalWithPenaltySeconds();
+    app.innerHTML = `
+      <div style="text-align:center;">
+        <div class="kicker green">MISSIONE COMPIUTA</div>
+        <h1 class="title-xl">Siete fuori!</h1>
+        <div class="escape-tiles">
+          ${"ESCAPE".split("").map(ch => `<div class="escape-tile">${ch}</div>`).join("")}
+        </div>
+        <p class="text-muted">Avete completato tutti e 6 i casi clinici riducendo il rischio infettivo.</p>
+      </div>
+
+      <div class="grid-3 mt-3">
+        <div class="card" style="text-align:center;">
+          <div class="text-muted">Tempo effettivo</div>
+          <div style="font-size:1.8rem; font-weight:900;">${formatTime(realSec)}</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="text-muted">Errori / Penalità</div>
+          <div style="font-size:1.8rem; font-weight:900; color:var(--red);">${state.errors} (+${state.errors} min)</div>
+        </div>
+        <div class="card" style="text-align:center; border-color:var(--gold);">
+          <div style="color:var(--gold); font-weight:700;">TEMPO FINALE TOTALE</div>
+          <div style="font-size:2.1rem; font-weight:900; color:var(--gold);">${formatTime(totalSec)}</div>
+        </div>
+      </div>
+
+      <div class="card mt-3" style="border-color:var(--gold);">
+        <h3 style="color:var(--gold); margin-bottom:6px;">Registra la tua uscita nella classifica</h3>
+        <p class="text-muted" style="margin-top:0; font-size:0.92rem;">Inserisci i tuoi dati per registrare il completamento (in classifica saranno visibili solo il tuo Nome e l'email oscurata).</p>
+        <form onsubmit="submitScore(event)">
+          <div class="form-grid">
+            <div>
+              <label for="reg-nome">Nome *</label>
+              <input type="text" id="reg-nome" required placeholder="Es. Mario" />
+            </div>
+            <div>
+              <label for="reg-cognome">Cognome *</label>
+              <input type="text" id="reg-cognome" required placeholder="Es. Rossi" />
+            </div>
+            <div>
+              <label for="reg-email">Email *</label>
+              <input type="email" id="reg-email" required placeholder="Es. mario.rossi@ospedale.it" />
+            </div>
+          </div>
+          <div class="mt-2" style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button type="submit" class="btn" id="submit-score-btn">Salva e vedi la classifica →</button>
+            <button type="button" class="btn btn-outline" onclick="go('debriefing')">Vai al Debriefing</button>
+          </div>
+        </form>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "leaderboard") {
+    app.innerHTML = `
+      <div class="flex-between">
+        <div>
+          <div class="kicker">CLASSIFICA LIVE</div>
+          <h1 class="title-lg" style="margin-bottom:4px;">Giochi completati e tempi di uscita</h1>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="loadAndRenderLeaderboardTable()">🔄 Aggiorna</button>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Esporta CSV</button>
+          <button class="btn btn-sm" onclick="go('debriefing')">Debriefing →</button>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-2">
+        <div class="card">
+          <div class="text-muted">Totale giochi completati</div>
+          <div id="total-completions" style="font-size:2rem; font-weight:900; color:var(--gold);">0</div>
+        </div>
+        <div class="card">
+          <div class="text-muted">Miglior tempo di uscita (con penalità)</div>
+          <div id="best-time" style="font-size:2rem; font-weight:900; color:var(--green);">--:--</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Giocatore</th>
+              <th>Email</th>
+              <th>Tempo reale</th>
+              <th>Errori</th>
+              <th>Tempo totale</th>
+              <th>Completato il</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="mt-3" style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="go('cover')">↺ Nuova partita</button>
+      </div>
+    `;
+    loadAndRenderLeaderboardTable();
+    return;
+  }
+
+  if (state.screen === "debriefing") {
+    app.innerHTML = `
+      <div class="kicker">DEBRIEFING</div>
+      <h1 class="title-lg">Le misure che fanno la differenza</h1>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Caso</th><th>Misura chiave</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong style="color:var(--gold);">CAUTI</strong></td><td>Rimuovere il catetere appena non serve; sistema chiuso</td></tr>
+            <tr><td><strong style="color:var(--gold);">CLABSI</strong></td><td>Medicazione sostituita subito, in asepsi, con clorexidina alcolica</td></tr>
+            <tr><td><strong style="color:var(--gold);">SSI</strong></td><td>Niente rasoio; profilassi antibiotica entro 60 min prima dell'incisione</td></tr>
+            <tr><td><strong style="color:var(--gold);">CPE</strong></td><td>Precauzioni da contatto, attrezzatura dedicata, segnaletica</td></tr>
+            <tr><td><strong style="color:var(--gold);">C. difficile</strong></td><td>Acqua e sapone, sporicida, stanza singola con bagno dedicato</td></tr>
+            <tr><td><strong style="color:var(--gold);">VAP</strong></td><td>Testata 30–45°, cavo orale, sedazione rivalutata ogni giorno</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3 flex-between">
+        <button class="btn btn-outline" onclick="go('leaderboard')">← Torna alla classifica</button>
+        <button class="btn" onclick="go('discussion')">Discussione e riferimenti →</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.screen === "discussion") {
+    app.innerHTML = `
+      <div class="kicker">DISCUSSIONE</div>
+      <h1 class="title-lg">Dal gioco al reparto</h1>
+      <div class="card" style="font-size:1.1rem;">
+        <ol style="margin:0; padding-left:22px; display:flex; flex-direction:column; gap:10px;">
+          <li>Quale delle 6 situazioni è più vicina a ciò che vediamo ogni giorno?</li>
+          <li>Cosa ci impedisce di applicare la misura giusta (tempo, materiali, abitudini)?</li>
+          <li>Quale piccolo cambiamento possiamo adottare da domani?</li>
+        </ol>
+      </div>
+      <div class="mt-3">
+        <div style="color:var(--gold); font-weight:900; margin-bottom:8px;">Riferimenti (consultare le versioni aggiornate)</div>
+        <div class="text-muted" style="font-size:0.9rem; line-height:1.7;">
+          CDC/HICPAC. Guideline for Prevention of CAUTI, 2009.<br>
+          CDC. Guidelines for the Prevention of Intravascular Catheter-Related Infections, 2011.<br>
+          OMS. Global guidelines for the prevention of surgical site infection, 2016; CDC SSI guideline, 2017.<br>
+          Ministero della Salute. Circolare 6 dicembre 2019 – controllo delle infezioni da CRE.<br>
+          IDSA/SHEA. Clostridioides difficile infection guidelines, 2017 e aggiornamento 2021.<br>
+          SHEA/IDSA/APIC. Compendium: prevenzione della polmonite associata al ventilatore, 2022.
+        </div>
+      </div>
+      <div class="mt-3 flex-between">
+        <button class="btn btn-outline" onclick="go('debriefing')">← Torna al Debriefing</button>
+        <button class="btn" onclick="go('leaderboard')">Vedi Classifica Finale</button>
+      </div>
+    `;
+  }
+}
+
+function handleWordInput(el, idx) {
+  el.value = el.value.toUpperCase();
+  if (el.value.length === 1 && idx < 5) {
+    document.getElementById(`wb-${idx + 1}`).focus();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
